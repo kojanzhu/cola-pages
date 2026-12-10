@@ -19,12 +19,37 @@
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
+  /* ---------- 底图按需加载 ---------- */
+  function loadFrame(i) {
+    var f = frames[i];
+    if (!f || f.getAttribute('data-loaded') === '1') return;
+    var src = f.querySelector('source[data-srcset]');
+    var img = f.querySelector('img[data-src]');
+    if (src) { src.srcset = src.getAttribute('data-srcset'); src.removeAttribute('data-srcset'); }
+    if (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }
+    f.setAttribute('data-loaded', '1');
+  }
+
+  function warm(i) {
+    if (i < 0 || i >= total) return;
+    var src = frames[i].querySelector('source[data-srcset]');
+    if (!src || src.getAttribute('data-warming')) return;
+    src.setAttribute('data-warming', '1');
+    var l = document.createElement('link');
+    l.rel = 'prefetch';
+    l.as = 'image';
+    l.href = src.getAttribute('data-srcset');
+    document.head.appendChild(l);
+  }
+
   function show(i, push) {
     i = Math.max(0, Math.min(total - 1, i));
     if (i === cur && frames[i].classList.contains('on')) return;
     frames[cur].classList.remove('on');
     cur = i;
+    loadFrame(cur);
     frames[cur].classList.add('on');
+    setTimeout(function () { warm(cur + 1); warm(cur + 2); if (cur > 0) warm(cur - 1); }, 350);
     curEl.textContent = pad(cur + 1);
     bar.style.width = ((cur + 1) / total * 100) + '%';
     if (push !== false && history.replaceState) {
@@ -53,6 +78,12 @@
       var holder = document.createElement('div');
       holder.className = 'holder';
       var clone = f.querySelector('.slide').cloneNode(true);
+      [].forEach.call(clone.querySelectorAll('picture[data-thumb]'), function (p) {
+        var srcEl = p.querySelector('source');
+        if (srcEl) p.removeChild(srcEl);
+        var im = p.querySelector('img');
+        if (im) im.src = p.getAttribute('data-thumb');
+      });
       holder.appendChild(clone);
       var no = document.createElement('span');
       no.className = 'no';
