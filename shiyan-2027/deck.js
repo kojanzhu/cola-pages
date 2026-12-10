@@ -218,7 +218,9 @@
     fit();
     var h = parseInt((location.hash || '').replace('#', ''), 10);
     cur = isNaN(h) ? 0 : Math.max(0, Math.min(total - 1, h - 1));
+    loadFrame(cur);
     frames[cur].classList.add('on');
+    setTimeout(function () { warm(cur + 1); warm(cur + 2); }, 350);
     curEl.textContent = pad(cur + 1);
     bar.style.width = ((cur + 1) / total * 100) + '%';
     document.body.classList.add('ready');
